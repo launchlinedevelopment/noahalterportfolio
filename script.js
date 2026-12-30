@@ -1,124 +1,208 @@
-const io=new IntersectionObserver((entries)=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}})},{threshold:.12});
-document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
-
-const btn=document.querySelector('.menu-btn'),links=document.querySelector('.nav-links');
-btn?.addEventListener('click',()=>{const open=links.classList.toggle('open');btn.setAttribute('aria-expanded',open)});
-links?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>links.classList.remove('open')));
-
-const progress=document.querySelector('.scroll-progress');
-const updateProgress=()=>{
-  const h=document.documentElement;
-  const max=h.scrollHeight-h.clientHeight;
-  const pct=max>0?(h.scrollTop/max)*100:0;
-  if(progress) progress.style.width=pct+'%';
-};
-document.addEventListener('scroll',updateProgress,{passive:true});
-updateProgress();
-
-const words=['build','lead','serve','create'];
-let wordIndex=0;
-const cycle=document.querySelector('.cycle-word');
-if(cycle && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-  setInterval(()=>{
-    cycle.classList.add('swap');
-    setTimeout(()=>{
-      wordIndex=(wordIndex+1)%words.length;
-      cycle.textContent=words[wordIndex];
-      cycle.classList.remove('swap');
-    },190);
-  },2200);
+'use strict';
+const $ = s => document.querySelector(s);
+const all = s => [...document.querySelectorAll(s)];
+const root = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let moving = !reduced.matches;
+try { moving = JSON.parse(localStorage.getItem('motion')) ?? moving } catch {}
+const motionButton = $('.motion');
+function setMotion(enabled) {
+  moving = enabled;
+  root.classList.toggle('still', !enabled);
+  root.classList.toggle('play', enabled);
+  if (!motionButton) return;
+  motionButton.setAttribute('aria-pressed', String(enabled));
+  motionButton.querySelector('span').textContent = enabled ? 'Motion on' : 'Motion off';
 }
-
-const tiltCards=document.querySelectorAll('[data-tilt]');
-if(!window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-  tiltCards.forEach(card=>{
-    card.addEventListener('mousemove',e=>{
-      const r=card.getBoundingClientRect();
-      const x=(e.clientX-r.left)/r.width-.5;
-      const y=(e.clientY-r.top)/r.height-.5;
-      card.style.transform=`perspective(900px) rotateY(${x*5}deg) rotateX(${-y*5}deg) translateY(-3px)`;
-    });
-    card.addEventListener('mouseleave',()=>card.style.transform='');
-  });
-}
-
-const parallaxEls=[...document.querySelectorAll('[data-parallax]')];
-if(parallaxEls.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const parallax=()=>{
-    const vh=window.innerHeight;
-    parallaxEls.forEach(el=>{
-      const r=el.getBoundingClientRect();
-      if(r.bottom>0 && r.top<vh){
-        const speed=parseFloat(el.dataset.parallax||'0.04');
-        const offset=(r.top-vh/2)*speed;
-        el.style.transform=`scale(1.04) translateY(${offset}px)`;
-      }
-    });
-  };
-  document.addEventListener('scroll',parallax,{passive:true});
-  parallax();
-}
-
-
-const sectionCycles=[...document.querySelectorAll('.section-cycle')];
-if(sectionCycles.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-  sectionCycles.forEach((el,i)=>{
-    const words=(el.dataset.words||'').split('|').filter(Boolean);
-    if(words.length<2) return;
-    let index=0;
-    const delay=2600+(i%3)*320;
-    setTimeout(()=>{
-      setInterval(()=>{
-        el.classList.add('swap');
-        setTimeout(()=>{
-          index=(index+1)%words.length;
-          el.textContent=words[index];
-          el.classList.remove('swap');
-        },190);
-      },delay);
-    },i*180);
-  });
-}
-
-
-const processData={
-  idea:{number:'01',label:'IDEA',title:'Start with a reason.',copy:'Unique Melodies started with a question about making music more accessible. MAXOUT started with a brand idea I wanted to turn into something people could actually wear.',example:'UNIQUE MELODIES + MAXOUT'},
-  plan:{number:'02',label:'PLAN',title:'Make the idea executable.',copy:'Ideas become real when they turn into tasks, timelines, responsibilities, and decisions. I like figuring out what has to happen next — and who needs to be involved.',example:'PROGRAMS + PRODUCTS + PEOPLE'},
-  numbers:{number:'03',label:'NUMBERS',title:'See what is actually realistic.',copy:'This is where accounting becomes part of the build: costs, pricing, budgets, margins, and whether the idea can keep working after the excitement of launching it.',example:'PRICING + BUDGETS + MARGINS'},
-  brand:{number:'04',label:'BRAND',title:'Make it recognizable.',copy:'A good idea still needs a clear identity. Websites, visuals, messaging, apparel, and event experiences help people understand what they are joining.',example:'MAXOUT + UNIQUE MELODIES'},
-  launch:{number:'05',label:'LAUNCH',title:'Let real people react.',copy:'I would rather put something real into the world than keep polishing an idea forever. Launching creates feedback you cannot get while something is still hypothetical.',example:'EVENTS + E-COMMERCE + PROGRAMS'},
-  improve:{number:'06',label:'IMPROVE',title:'Use the feedback.',copy:'The first version is rarely the final version. I look at what worked, what people responded to, what the numbers say, and what needs to change next.',example:'TEST + LEARN + REBUILD'}
-};
-
-const processDisplay=document.querySelector('.process-display');
-const processSteps=[...document.querySelectorAll('.process-step')];
-const updateProcess=(stage)=>{
-  const d=processData[stage];
-  if(!d||!processDisplay) return;
-  processSteps.forEach(step=>step.classList.toggle('active',step.dataset.stage===stage));
-  processDisplay.classList.add('switching');
-  setTimeout(()=>{
-    document.querySelector('#process-number').textContent=d.number;
-    document.querySelector('#process-label').textContent=d.label;
-    document.querySelector('#process-title').textContent=d.title;
-    document.querySelector('#process-copy').textContent=d.copy;
-    document.querySelector('#process-example').textContent=d.example;
-    processDisplay.classList.remove('switching');
-  },170);
-};
-
-processSteps.forEach(step=>{
-  step.addEventListener('mouseenter',()=>updateProcess(step.dataset.stage));
-  step.addEventListener('focus',()=>updateProcess(step.dataset.stage));
-  step.addEventListener('click',()=>updateProcess(step.dataset.stage));
+setMotion(moving);
+motionButton?.addEventListener('click', () => {
+  setMotion(!moving);
+  try { localStorage.setItem('motion', JSON.stringify(moving)) } catch {}
 });
+reduced.addEventListener('change', e => setMotion(!e.matches));
 
-if(processSteps.length){
-  const processObserver=new IntersectionObserver(entries=>{
-    const visible=entries
-      .filter(entry=>entry.isIntersecting)
-      .sort((a,b)=>Math.abs(a.boundingClientRect.top-window.innerHeight*.45)-Math.abs(b.boundingClientRect.top-window.innerHeight*.45));
-    if(visible[0]) updateProcess(visible[0].target.dataset.stage);
-  },{rootMargin:'-30% 0px -45% 0px',threshold:.05});
-  processSteps.forEach(step=>processObserver.observe(step));
+const menu = $('.menu');
+function closeMenu() { menu?.setAttribute('aria-expanded', 'false') }
+menu?.addEventListener('click', () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')));
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenu() });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && menu?.getAttribute('aria-expanded') === 'true') {
+    closeMenu(); menu.focus();
+  }
+});
+$('nav').addEventListener('focusout', e => { if (!$('nav').contains(e.relatedTarget)) closeMenu() });
+
+const navItems = all('#links a').map(link => [link, $(link.hash)]);
+function onScroll() {
+  $('.progress').style.transform = 'scaleX(' + scrollY/Math.max(1,root.scrollHeight-innerHeight) + ')';
+  $('header').classList.toggle('solid', scrollY > 24);
+  navItems.forEach(([a, target]) => {
+    const rect = target.getBoundingClientRect();
+    a.classList.toggle('active', rect.top < innerHeight*.45 && rect.bottom > innerHeight*.45);
+  });
 }
+onScroll();
+addEventListener('scroll', onScroll, {passive:true});
+addEventListener('resize', onScroll);
+const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+  if (!entry.isIntersecting) return;
+  entry.target.classList.add('arrived');
+  observer.unobserve(entry.target);
+}), {threshold:.08});
+all('.rise').forEach(el => observer.observe(el));
+
+const roles = all('.roles span');
+let index = 0;
+if (roles.length) setInterval(() => {
+  if (!moving || document.hidden || scrollY > $('.hero').offsetHeight) return;
+  roles[index].className = 'past';
+  index = (index + 1) % roles.length;
+  roles[index].className = 'current';
+  const old = roles[(index + roles.length - 2)%roles.length];
+  if (old !== roles[0]) old.className = '';
+}, 3250);
+
+// Tilt each cover relative to its stationary wrapper.
+all('.project').forEach(tile => {
+  const button = tile.querySelector('button');
+  tile.addEventListener('pointermove', e => {
+    if (!moving || e.pointerType !== 'mouse') return;
+    const box = tile.getBoundingClientRect();
+    const x = (e.clientX-box.left)/box.width-.5;
+    const y = (e.clientY-box.top)/box.height-.5;
+    button.style.transform = 'rotateY('+ x*16 +'deg) rotateX('+ -y*16 +'deg) translateZ(12px)';
+  });
+  tile.addEventListener('pointerleave', () => button.style.transform = '');
+});
+const stages = all('.stage-buttons button');
+const copies = all('.stage-copy>div');
+stages.forEach((button, i) => button.addEventListener('click', () => {
+  stages.forEach((item, j) => {
+    item.setAttribute('aria-pressed', String(i === j));
+    copies[j].setAttribute('aria-hidden', String(i !== j));
+  });
+  $('.cube').style.transform = i < 4 ? 'rotateY(' + (-90*i) + 'deg)' : 'rotateX(' + (i === 4 ? -90 : 90) + 'deg)';
+}));
+all('[data-open]').forEach(button => button.addEventListener('click', () => {
+  document.getElementById(button.dataset.open).showModal();
+}));
+all('dialog').forEach(dialog => {
+  dialog.querySelector('.close').onclick = () => dialog.close();
+  dialog.addEventListener('click', e => {
+    const rect = dialog.getBoundingClientRect();
+    if (e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) dialog.close();
+  });
+});
+const viewer = $('#viewer'), shots = all('.shot');
+let photo = 0;
+function showPhoto(n) {
+  photo = (n + shots.length) % shots.length;
+  const source = shots[photo].querySelector('img');
+  viewer.querySelector('img').src = source.src;
+  viewer.querySelector('img').alt = source.alt;
+  viewer.querySelector('span').textContent = (photo+1) + ' / ' + shots.length;
+}
+shots.forEach((shot,i) => shot.onclick = () => { showPhoto(i); viewer.showModal() });
+viewer.querySelector('.prev').onclick = () => showPhoto(photo-1);
+viewer.querySelector('.next').onclick = () => showPhoto(photo+1);
+viewer.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') showPhoto(photo+1);
+  if (e.key === 'ArrowLeft') showPhoto(photo-1);
+});
+let start = 0;
+viewer.addEventListener('touchstart', e => start = e.touches[0].clientX, {passive:true});
+viewer.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX-start;
+  if (Math.abs(dx)>48) showPhoto(photo - Math.sign(dx));
+}, {passive:true});
+
+// Two transparent layers split the moving orbit at the portrait plane.
+function orbit(scene) {
+  const ctxs = ['#far','#near'].map(id => $(id).getContext('2d'));
+  if (ctxs.includes(null)) return;
+  const portrait = $('.portrait');
+  let width, height, size, cx, cy, visible = true, raf, last = 0, phase = 0;
+  let mx = 0, my = 0, x = 0, y = 0;
+  const particles = Array.from({length:115}, () => [Math.random(),Math.random(),Math.random()]);
+  function draw() {
+    const small = innerWidth <= 700, radius = size*.54;
+    const pitch = .225 + .035*Math.sin(phase*.6) + y*.05;
+    const slope = -.36 + .04*Math.cos(phase*.5) + x*.045;
+    const ox = cx + x*10, oy = cy + y*6;
+    portrait.style.setProperty('--dx',x*-8+'px');
+    portrait.style.setProperty('--dy',y*-6+'px');
+    ctxs.forEach((ctx, front) => {
+      ctx.clearRect(0,0,width,height);
+      if (!front) {
+        for (const [u,v,r] of particles) {
+          const px = (u*1.24-.62)*size + ox, py = v*height + 8*Math.sin(phase+u*20);
+          ctx.fillStyle = 'rgba(151,202,255,'+(.35+.24*Math.sin(phase+v*65))+')';
+          ctx.beginPath();ctx.arc(px,py,r*1.3,0,7);ctx.fill();
+        }
+      }
+      const gradient = ctx.createLinearGradient(ox-radius,0,ox+radius,0);
+      ['#1e46f8','#518eff','#acdfff','#256aff','#78baff','#2958ff'].forEach((c,i) => gradient.addColorStop(i/5,c));
+      ctx.globalCompositeOperation = 'lighter';
+      const count = small ? 22 : 38;
+      for (let k=0;k<=count;k++) {
+        const s=k/count-.5;
+        ctx.beginPath();
+        for (let j=0;j<=84;j++) {
+          const t = (j/84 + (front ? 0 : 1))*Math.PI;
+          const wave = Math.sin(t*2+phase*.65+s*.85);
+          const r = radius*(1+s*.22+.03*wave);
+          const dx = Math.cos(t)*r, z = Math.sin(t)*r;
+          const dy = z*pitch+dx*slope + s*radius*(.22*wave+.06) + Math.sin(t*3+phase)*radius*.036;
+          const scale = 1/(1-z/(size*4));
+          ctx.lineTo(ox + dx*scale,oy + dy*scale);
+        }
+        ctx.strokeStyle = gradient;
+        ctx.globalAlpha = (.18+.35*(1-2*Math.abs(s)))*(front ? .85 : 1);
+        ctx.lineWidth = k===count/2 ? 1.8 : .65;
+        ctx.stroke();
+        if (k===count/2) {
+          for (const w of [6,16,36]) {
+            ctx.globalAlpha = .45/Math.sqrt(w);
+            ctx.lineWidth=w;
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.globalCompositeOperation='source-over';
+      ctx.globalAlpha=1;
+    });
+  }
+  function resize(){
+    width = scene.clientWidth; height = scene.clientHeight;
+    size = portrait.offsetWidth; cx = portrait.offsetLeft;
+    cy = portrait.offsetTop + size*(innerWidth <= 700 ? .575 : .61);
+    const ratio = Math.min(1.6,devicePixelRatio,2100/width);
+    ctxs.forEach(ctx=>{
+      ctx.canvas.width = width*ratio; ctx.canvas.height = height*ratio;
+      ctx.scale(ratio,ratio);
+    });
+    draw();
+  }
+  function loop(now) {
+    raf = 0;
+    if (!visible || !moving || document.hidden) return;
+    if (now-last>32) {
+      phase += Math.min(60,now-last)/1150;
+      x += (mx-x)*.09; y += (my-y)*.09;
+      last=now;draw();
+    }
+    raf=requestAnimationFrame(loop);
+  }
+  function resume() { if (!raf && moving && visible) raf=requestAnimationFrame(loop) }
+  new IntersectionObserver(([entry]) => {visible=entry.isIntersecting;resume()}).observe(scene);
+  document.addEventListener('visibilitychange',resume);
+  motionButton.addEventListener('click',resume);
+  reduced.addEventListener('change',resume);
+  $('.hero').addEventListener('pointermove',e=>{
+    if (e.pointerType === 'mouse') {mx = 2*e.clientX/width-1; my = 2*e.clientY/height-1}
+  });
+  $('.hero').addEventListener('pointerleave',()=>{mx=my=0});
+  new ResizeObserver(resize).observe(scene);
+  resize();resume();
+}
+if ($('.scene')) orbit($('.scene'));

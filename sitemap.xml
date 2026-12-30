@@ -3,9 +3,13 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://noahalter.com/</loc>
-    <lastmod>2026-10-01</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://noahalter.com/assets/noah-alter.jpg</image:loc>
+      <image:caption>Noah Alter in a patterned suit</image:caption>
+    </image:image>
     <image:image>
       <image:loc>https://noahalter.com/assets/photo-7.jpg</image:loc>
       <image:caption>Noah Alter professional portrait in a blue suit</image:caption>
@@ -29,9 +33,13 @@
   </url>
   <url>
     <loc>https://noahalter.com/photos.html</loc>
-    <lastmod>2026-10-01</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://noahalter.com/assets/noah-alter.jpg</image:loc>
+      <image:caption>Noah Alter in a patterned suit</image:caption>
+    </image:image>
     <image:image>
       <image:loc>https://noahalter.com/assets/photo-7.jpg</image:loc>
       <image:caption>Noah Alter professional portrait in a blue suit</image:caption>
@@ -50,3 +58,4 @@
     </image:image>
   </url>
 </urlset>
+
